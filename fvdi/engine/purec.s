@@ -1,4 +1,5 @@
 	xref	_ulmod,_uldiv,_ldiv,_lmul
+	xref	vdi_stack_check_regs
 ;	xref	Mxalloc,Malloc,Mfree
 ;	xref	Cconws,Cconis,Crawcin
 ;	xref	Super,Setexc
@@ -63,6 +64,7 @@ _set_stack_call_lvppl:
 
 	move.l	(a7)+,a2
 	move.l	(a7),a7		; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	rts
 
 _set_stack_call_lpppll:
@@ -84,6 +86,7 @@ _set_stack_call_lpppll:
 
 	move.l	(a7)+,a2
 	move.l	(a7),a7		; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	rts
 
 

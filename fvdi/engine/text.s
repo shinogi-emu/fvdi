@@ -12,6 +12,7 @@ transparent	equ	1		; Fall through?
 	.include	"macros.inc"
 
 	xref	clip_point,clip_line
+	xref	vdi_stack_check_regs
 	xref	setup_plot,tos_colour
 	xref	line_types
 	xref	_lib_vqt_extent,lib_vrt_cpyfm
@@ -471,6 +472,7 @@ _default_text:
 	add.w	#6*4,a7
 
 	move.l	(a7),a7			; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 
 .no_external_renderer:
 	movem.l	(a7)+,d3-d7/a3-a6

@@ -15,6 +15,7 @@ transparent	equ	1		; Fall through?
 	xref	_cpu
 	xref	_stand_alone
 	xref	_allocate_block,_free_block
+	xref	_vdi_stack_check
 
 	xdef	_flip_words,_flip_longs
 	xdef	redirect,redirect_d0
@@ -22,9 +23,19 @@ transparent	equ	1		; Fall through?
 	xdef	_initialize_palette
 	xdef	asm_allocate_block,asm_free_block
 	xdef	_cache_flush
+	xdef	vdi_stack_check_regs
 
 
 	text
+
+* vdi_stack_check_regs
+* Check the private VDI stack guard after a call that ran on that stack.
+* Keeps every register (Pure C and gcc both treat d0-d2/a0-a2 as scratch).
+vdi_stack_check_regs:
+	movem.l	d0-d2/a0-a2,-(a7)
+	jsr	_vdi_stack_check
+	movem.l	(a7)+,d0-d2/a0-a2
+	rts
 
 * flip_words(short *addr, long n)
 * Byte swap a number of consecutive words

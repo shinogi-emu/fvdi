@@ -1,4 +1,5 @@
 ;	xref	Mxalloc,Malloc,Mfree
+	xref	vdi_stack_check_regs
 ;	xref	Cconws,Cconis,Crawcin
 ;	xref	Super,Setexc
 ;	xref	Fopen,Fread,Fclose
@@ -45,6 +46,7 @@ _set_stack_call_lvppl:
 	add.w	#4*4+4,a7
 
 	move.l	(a7),a7		; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	rts
 
 _set_stack_call_lpppll:
@@ -64,6 +66,7 @@ _set_stack_call_lpppll:
 	add.w	#5*4+4,a7
 
 	move.l	(a7),a7		; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	rts
 
 

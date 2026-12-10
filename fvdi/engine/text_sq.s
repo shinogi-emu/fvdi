@@ -14,6 +14,7 @@ SUB1		equ	0		; Subtract 1 from text width? (NVDI apparently doesn't)
 	.include	"macros.inc"
 
 	xref	_vdi_stack_top,_vdi_stack_size
+	xref	vdi_stack_check_regs
 	xref	_external_vst_point,_external_vqt_extent,_external_vqt_width
 	xref	_external_char_bitmap, _external_char_advance, _external_vst_effects
 	xref	_sizes
@@ -104,6 +105,7 @@ v_getbitmap_info:
 	;move.l	(a7)+,a1
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 
 	tst.l	d0
 	beq	.char_bitmap_done
@@ -159,6 +161,7 @@ vqt_advance:
 	add.w	#5*4,a7
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	lbra	.done,2
 
  label .no_external,1
@@ -239,6 +242,7 @@ vst_effects:
 	movem.l	(a7)+,d0-d1/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 
 	move.l	intout(a1),a2
 	move.w	d2,(a2)
@@ -666,6 +670,7 @@ vqt_extent:
 	movem.l	(a7)+,d0-d1/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	bra	.no_italic
 
 .no_external_vqt_extent:
@@ -821,6 +826,7 @@ vqt_width:
 	movem.l	(a7)+,d0-d1/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	bra	.no_offset
 
 .no_external_vqt_width:
@@ -941,6 +947,7 @@ vst_height:
 	movem.l	(a7)+,d0-d2/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	move.l	a3,d1
 	beq	.no_external_vst_height
 	move.l	vwk_text_current_font(a0),a2
@@ -1058,6 +1065,7 @@ vst_arbpt:
 	movem.l	(a7)+,d0-d2/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 
 	move.l	a3,vwk_text_current_font(a0)
 	movem.l	intout(a1),a1-a2		; Get ptsout too
@@ -1205,6 +1213,7 @@ vst_point:
 	movem.l	(a7)+,d0-d2/a0-a2
 
 	move.l	(a7),a7				; Return to original stack
+	jsr	vdi_stack_check_regs	; Overflow guard
 	lbra	.found,2
 
 .no_external_vst_point:

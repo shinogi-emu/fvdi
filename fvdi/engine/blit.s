@@ -21,6 +21,7 @@ transparent	equ	1		; Fall through?
 	xref	_legacy_vro_scale,_legacy_vrt_scale
 	xref	_ctab_index_to_vdi
 	xref	_vdi_stack_top,_vdi_stack_size
+	xref	vdi_stack_check_regs
 
 	xdef	v_bar,vr_recfl,vrt_cpyfm,vro_cpyfm
 	xdef	vr_trnfm
@@ -909,6 +910,7 @@ raster_call:
 	jsr	(a2)
 	add.l	d2,a7
 	move.l	(a7),a7
+	jsr	vdi_stack_check_regs	; Overflow guard
 	rts
 
 * vr_transfer_bits - Standard Trap function

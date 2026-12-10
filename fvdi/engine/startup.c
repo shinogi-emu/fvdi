@@ -163,10 +163,70 @@ static long old_fsmc = 0;
 static long old_nvdi = 0;
 
 
-/* Stack should probably be allocated dynamically */
-static char vdi_stack[8192];   /* Used to be 2048, but Standa wants 8192 for FreeType */
-char *vdi_stack_top = &vdi_stack[sizeof(vdi_stack)];
-long vdi_stack_size = sizeof(vdi_stack);
+/*
+ * Private stack for external renderer (FreeType) and raster calls.
+ * Used to be 2048, then 8192 for FreeType.  8192 is not enough: loading a
+ * glyph from a TrueType face without hinting programs runs FreeType's
+ * auto-hinter, which keeps several KB of hint records on the stack.
+ * Measured on m68k: 18.5 KB for a hinted TrueType face, 33 KB for an
+ * unhinted one (Dancing Script without fpgm/prep).  64 KB leaves margin.
+ *
+ * The lowest VDI_STACK_GUARD_LONGS longs are a guard zone, filled at
+ * startup and checked by vdi_stack_check() each time a call returns from
+ * this stack.  vdi_stack_top and vdi_stack_size sit just below the array
+ * in memory, so an overflow destroys them first; the check restores them.
+ */
+#define VDI_STACK_SIZE        65536L
+#define VDI_STACK_GUARD_LONGS 64
+#define VDI_STACK_GUARD       0x53544B47L   /* 'STKG' */
+
+static long vdi_stack[VDI_STACK_SIZE / sizeof(long)];
+char *vdi_stack_top = (char *)&vdi_stack[VDI_STACK_SIZE / sizeof(long)];
+long vdi_stack_size = VDI_STACK_SIZE;
+static short vdi_stack_overflowed = 0;
+
+
+static void vdi_stack_guard_fill(void)
+{
+    int i;
+
+    for (i = 0; i < VDI_STACK_GUARD_LONGS; i++)
+        vdi_stack[i] = VDI_STACK_GUARD;
+}
+
+
+/*
+ * Called (through vdi_stack_check_regs, which keeps all registers) after
+ * every call that ran on the private stack.  On an overflow, report it
+ * once, put back the stack pointer and size so the next call does not run
+ * on a stack at address 0, and re-arm the guard.  fVDI data just below
+ * the stack may still have been damaged.
+ */
+void CDECL vdi_stack_check(void)
+{
+    int i;
+
+    if (vdi_stack_top == (char *)&vdi_stack[VDI_STACK_SIZE / sizeof(long)] &&
+        vdi_stack_size == VDI_STACK_SIZE)
+    {
+        for (i = 0; i < VDI_STACK_GUARD_LONGS; i++)
+        {
+            if (vdi_stack[i] != VDI_STACK_GUARD)
+                break;
+        }
+        if (i == VDI_STACK_GUARD_LONGS)
+            return;
+    }
+
+    vdi_stack_top = (char *)&vdi_stack[VDI_STACK_SIZE / sizeof(long)];
+    vdi_stack_size = VDI_STACK_SIZE;
+    vdi_stack_guard_fill();
+    if (!vdi_stack_overflowed)
+    {
+        vdi_stack_overflowed = 1;
+        error("VDI stack overflow (64 KB private stack); fVDI data may be damaged", NULL);
+    }
+}
 
 
 static long bconout_hook(void)
@@ -198,6 +258,8 @@ long startup(void)
     Driver *driver;
 
     kputs("\n");
+
+    vdi_stack_guard_fill();
 
     if (!init_utility())
     {

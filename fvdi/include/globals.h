@@ -71,6 +71,7 @@ extern Virtual     *screen_vwk;
 
 extern char *vdi_stack_top;
 extern long vdi_stack_size;
+void CDECL vdi_stack_check(void);
 
 /*
  * Option values
