@@ -557,7 +557,7 @@ void CDECL v_opnvwk(Virtual *vwk, VDIpars *pars)
 {
     short *intin;
     short hnd, width, height, bitplanes;
-    long extra_size;
+    long extra_size, wrap;
     Workstation *wk, *new_wk;
     Virtual *new_vwk, **handle_entry;
     MFDB *mfdb;
@@ -636,17 +636,30 @@ void CDECL v_opnvwk(Virtual *vwk, VDIpars *pars)
             return;
         }
         
-        if (mfdb->address || intin[11] || intin[12])
+        /*
+         * The size is in intin.  Where that is 0, the caller's own memory is
+         * as large as its MFDB says, and only a bitmap allocated here gets
+         * the size of the screen.
+         */
+        width = wk->screen.mfdb.width;
+        height = wk->screen.mfdb.height;
+        wrap = 0;
+        if (mfdb->address)
         {
-            width = intin[11] ? (intin[11] + 1) : wk->screen.mfdb.width;
-            height = intin[12] ? (intin[12] + 1) : wk->screen.mfdb.height;
-        } else
-        {
-            width = wk->screen.mfdb.width;
-            height = wk->screen.mfdb.height;
+            if (mfdb->width > 0)
+                width = mfdb->width;
+            if (mfdb->height > 0)
+                height = mfdb->height;
+            /* Lines may be longer than the width needs */
+            if (!intin[11] && mfdb->wdwidth > (width + 15L) / 16)
+                wrap = mfdb->wdwidth * 2L * bitplanes;
         }
+        if (intin[11])
+            width = intin[11] + 1;
+        if (intin[12])
+            height = intin[12] + 1;
 
-        new_vwk = new_bitmap_vwk(wk, width, height, bitplanes, mfdb->address, 0, intin[13], intin[14]);
+        new_vwk = new_bitmap_vwk(wk, width, height, bitplanes, mfdb->address, wrap, intin[13], intin[14]);
         if (!new_vwk)
             return;
         new_wk = new_vwk->real_address;
